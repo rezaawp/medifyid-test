@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\MasterItem;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class MasterItemsController extends Controller
 {
@@ -71,6 +72,17 @@ class MasterItemsController extends Controller
         $data_item->kode = $kode;
         $data_item->supplier = $request->supplier;
         $data_item->jenis = $request->jenis;
+
+        if ($request->hasFile('foto')) {
+            if ($method == 'edit' && $data_item->foto && Storage::disk('public')->exists($data_item->foto)) {
+                Storage::disk('public')->delete($data_item->foto);
+            }
+
+            // Simpan foto baru ke folder storage/app/public/foto_barang
+            $path = $request->file('foto')->store('foto_barang', 'public');
+            $data_item->foto = $path;
+        }
+
         $data_item->save();
 
         return redirect('master-items');
