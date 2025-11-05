@@ -29,8 +29,8 @@ Route::post('/master-items/form/{method}/{id?}', [App\Http\Controllers\MasterIte
 Route::get('/master-items/view/{kode}', [App\Http\Controllers\MasterItemsController::class, 'singleView']);
 Route::get('/master-items/delete/{id}', [App\Http\Controllers\MasterItemsController::class, 'delete']);
 
-
 Route::get('/master-items/update-random-data', [App\Http\Controllers\MasterItemsController::class, 'updateRandomData']);
+Route::get('/master-items/export-excel', [App\Http\Controllers\MasterItemsController::class, 'downloadExcel']);
 
 // Kategori Items
 
@@ -44,3 +44,6 @@ Route::get('/kategori-items/delete/{id}', [App\Http\Controllers\KategoriItemCont
 
 
 Route::get('/kategori-items/update-random-data', [App\Http\Controllers\KategoriItemController::class, 'updateRandomData']);
+
+Route::get('/kategori-items/pdf/{id}', [App\Http\Controllers\KategoriItemController::class, 'cetakPdf']);
+

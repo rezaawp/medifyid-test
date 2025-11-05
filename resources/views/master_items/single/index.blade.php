@@ -18,6 +18,11 @@
                             <td>{{$data->nama}}</td>
                         </tr>
                         <tr>
+                            <th>Kategori</th>
+                            <td>:</td>
+                            <td>{{ $data->kategoriItems->pluck('nama')->implode(', ') }}</td>
+                        </tr>
+                        <tr>
                             <th>Harga Beli</th>
                             <td>:</td>
                             <td>{{$data->harga_beli}}</td>

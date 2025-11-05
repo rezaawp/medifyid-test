@@ -20,14 +20,26 @@
         getData()
     })
 
-    function getData(){
-        
+    $('.btn-export-excel').click(function() {
+        getData(true)
+    })
+
+    function getData(exportParam = false){
+
         $('#loading-filter').show();
         var dataTableObj = $('#table').DataTable();
         var filter_kode = $('#filter-kode').val()
         var filter_nama = $('#filter-nama').val()
         var filter_harga_min = $('#filter-harga-min').val()
         var filter_harga_max = $('#filter-harga-max').val()
+        var filter_kategori = $('#filter-kategori').val()
+
+        if (exportParam) {
+            var export_url = '{{url("master-items/export-excel")}}' + '?kode=' + filter_kode + '&nama=' + filter_nama + '&hargamin=' + filter_harga_min + '&hargamax=' + filter_harga_max + '&kategori_id=' + filter_kategori;
+            window.location.href = export_url;
+            $('#loading-filter').hide();
+            return;
+        }
         dataTableObj.clear().draw();
 
         $.ajax({
@@ -35,7 +47,7 @@
             dataType: 'json',
             tryCount: 0,
             retryLimit: 3,
-            data: 'kode=' + filter_kode + '&nama=' + filter_nama + '&hargamin=' + filter_harga_min + '&hargamax=' + filter_harga_max,
+            data: 'kode=' + filter_kode + '&nama=' + filter_nama + '&hargamin=' + filter_harga_min + '&hargamax=' + filter_harga_max + '&kategori_id=' + filter_kategori,
             success: function(results) {
                 var data = results.data
 
@@ -53,8 +65,8 @@
                     })
                     array_temp.push(harga_jual)
                     array_temp.push(item.supplier)
+                    array_temp.push(item.kategori_nama)
                     array_temp.push(html)
-
 
                     dataTableObj.row.add(array_temp).draw(true);
                 });

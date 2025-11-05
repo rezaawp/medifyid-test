@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\MasterItemsExport;
+use App\Models\KategoriItem;
 use App\Models\MasterItem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -10,7 +12,8 @@ class MasterItemsController extends Controller
 {
     public function index()
     {
-        return view('master_items.index.index');
+        $data['kategoriItems'] = KategoriItem::all();
+        return view('master_items.index.index', $data);
     }
 
     public function search(Request $request)
@@ -19,15 +22,31 @@ class MasterItemsController extends Controller
         $nama = $request->nama;
         $hargamin = $request->hargamin;
         $hargamax = $request->hargamax;
+        $kategori_id = $request->kategori_id; // contoh: "1,5"
+        // Ubah string kategori_id menjadi array
+        $kategoriArray = !empty($kategori_id) ? explode(',', $kategori_id) : [];
 
-        $data_search = MasterItem::query();
+        $data_search = MasterItem::query()->with('kategoriItems');
+
 
         if (!empty($kode)) $data_search = $data_search->where('kode', $kode);
         if (!empty($nama)) $data_search = $data_search->where('nama', 'LIKE', '%' . $nama . '%');
-        if (!empty($hargamin)) $data_search = $data_search->where('harga_beli', '>=', $hargamin)->where('harga_beli', '<=', $hargamax);
+        if (!empty($hargamin)) $data_search = $data_search->where('harga_beli', '>=', $hargamin);
+        if (!empty($hargamax)) $data_search = $data_search->where('harga_beli', '<=', $hargamax);
 
-        $data_search = $data_search->select('kode', 'nama', 'jenis', 'harga_beli', 'laba', 'supplier')->orderBy('id')->get();
+        if (!empty($kategoriArray)) {
+            $data_search->whereHas('kategoriItems', function($q) use ($kategoriArray) {
+                $q->whereIn('kategori_items.id', $kategoriArray);
+            });
+        }
 
+        $data_search = $data_search->select('id', 'kode', 'nama', 'jenis', 'harga_beli', 'laba', 'supplier')->orderBy('id')->get();
+
+        // dd($data_search->toArray());
+        $data_search = $data_search->map(function($item){
+            $item->kategori_nama = $item->kategoriItems->pluck('nama')->implode(', ');
+            return collect($item)->except('id');
+        });
 
         return json_encode([
             'status' => 200,
@@ -37,9 +56,14 @@ class MasterItemsController extends Controller
 
     public function formView($method, $id = 0)
     {
+        $data['kategori'] = [];
         if ($method == 'new') {
-            $item = [];
+            $item = new MasterItem;
+            $kategori = KategoriItem::all();
+            $data['kategori'] = $kategori;
         } else {
+            $kategori = KategoriItem::all();
+            $data['kategori'] = $kategori;
             $item = MasterItem::find($id);
         }
         $data['item'] = $item;
@@ -85,6 +109,12 @@ class MasterItemsController extends Controller
 
         $data_item->save();
 
+        // ======== Tambahan penting di sini ======== //
+        if ($request->has('kategori_id')) {
+            // Sinkronisasi kategori ke tabel pivot
+            $data_item->kategoriItems()->sync($request->kategori_id);
+        }
+
         return redirect('master-items');
     }
 
@@ -123,5 +153,12 @@ class MasterItemsController extends Controller
         $array = ['Obat','Alkes','Matkes','Umum','ATK'];
         $random = rand(0,4);
         return $array[$random];
+    }
+
+    public function downloadExcel(Request $request)
+    {
+        $filters = $request->only(['kode', 'nama', 'hargamin', 'hargamax', 'kategori_id']);
+
+        return \Excel::download(new MasterItemsExport($filters), 'master_items.xlsx');
     }
 }

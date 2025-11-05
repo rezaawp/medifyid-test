@@ -1,3 +1,4 @@
+
 <form method="POST" enctype="multipart/form-data">
     @csrf
     @if($method == 'edit')
@@ -20,6 +21,29 @@
     <div class="form-group">
         <label>Laba (dalam persen)</label>
         <input type="number" class="form-control" name="laba" required  value="{{$item->laba ?? ''}}">
+    </div>
+
+    @php
+        $selectedKategori = $item->kode_kategori ?? ''; // sesuaikan dengan nama kolom yang dipakai
+    @endphp
+
+    @php
+        $selectedKategori = $item->kategoriItems->pluck('id')->toArray() ?? [];
+    @endphp
+
+    <div class="form-group">
+        <label for="kategori_id">Kategori</label>
+        <select class="form-control select2" id="kategori_id" name="kategori_id[]" multiple required>
+            @foreach ($kategori as $kat)
+                <option value="{{ $kat->id }}"
+                    @if(in_array($kat->id, $selectedKategori)) selected @endif>
+                    {{ $kat->nama }}
+                </option>
+            @endforeach
+        </select>
+        <small class="form-text text-muted">
+            Pilih satu atau lebih kategori (gunakan Ctrl / Cmd untuk memilih banyak)
+        </small>
     </div>
 
     @php $selected = $item->supplier ?? ''; @endphp
@@ -61,3 +85,16 @@
     <button class="btn btn-primary mt-3">Submit</button>
 
 </form>
+
+@push('js')
+    <script>
+    $(document).ready(function() {
+        $('#kategori_id').select2({
+            placeholder: 'Pilih kategori...',
+            allowClear: true,
+            width: '100%'
+        });
+    });
+    </script>
+@endpush
+

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\KategoriItem;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class KategoriItemController extends Controller
@@ -104,5 +105,20 @@ class KategoriItemController extends Controller
         $array = ['Obat','Alkes','Matkes','Umum','ATK'];
         $random = rand(0,4);
         return $array[$random];
+    }
+
+    function cetakPdf($id) {
+        // Ambil kategori beserta item terkait
+        $kategori = KategoriItem::with('masterItems')->findOrFail($id);
+
+        // Data untuk dikirim ke view
+        $data = [
+            'kategori' => $kategori,
+            'tanggal_cetak' => Carbon::now()->format('d-m-Y H:i:s'),
+        ];
+
+        $pdf = \PDF::loadView('pdf.kategori_detail', $data);
+
+        return $pdf->download('kategori_'.$kategori->kode.'.pdf');
     }
 }
